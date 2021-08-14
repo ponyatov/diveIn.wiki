@@ -18,6 +18,8 @@ OS      = $(shell uname -s)
 NOW     = $(shell date +%d%m%y)
 # release hash: four hex digits (for snapshots)
 REL     = $(shell git rev-parse --short=4 HEAD)
+# current branch
+BRANCH  = $(shell git rev-parse --abbrev-ref HEAD)
 # number of CPU cores (for parallel builds)
 CORES   = $(shell grep processor /proc/cpuinfo| wc -l)
 # / var
@@ -83,8 +85,87 @@ all: $(R)
 # run program in interactive mode (REPL/GUI)
 .PHONY: repl
 repl: $(R)
-	$(CARGO) run $(L)
+	$(CARGO) run $(F)
 
 # / all
 ```
 
+## documentation downloading (public books)
+
+```makefile
+# \ doc
+doc: doc/Bluebook.pdf
+doc/Bluebook.pdf:
+	$(CURL) $@ http://stephane.ducasse.free.fr/FreeBooks/BlueBook/Bluebook.pdf
+# / doc
+```
+
+## project install/update
+
+```makefile
+# \ install
+.PHONY: install update
+install: $(OS)_install doc
+	$(MAKE)   $(RUSTUP)
+	$(MAKE)   update
+
+update: $(OS)_update
+	$(RUSTUP) update
+	$(CARGO)  update
+
+.PHONY: Linux_install Linux_update apt
+Linux_install Linux_update apt:
+	sudo apt update
+	sudo apt install -u `cat apt.txt apt.dev`
+
+$(RUSTUP):
+	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+# / install
+```
+
+### `apt.dev`: on development system only
+```
+build-essentials
+```
+
+### `apt.txt`: on target system
+```
+git make curl
+```
+
+## checkout changes from your trash branch to public `dev`
+
+I use a closed repository on Bitbucket for syncing my project between multiple working computers and to backup working changes. Here this trash branch was called `mybranch`.
+
+I mostly work alone, so have two remotes:
+- I publish `dev` branch in a public `gh` repository on GitHub,
+- and hold my drafts in `bb` on Bitbucket
+
+When some notable changes to the project were made and tested, it should be pushed to some public `dev` branch to share it with your teammates.
+
+```makefile
+# \ git
+MERGE  = Makefile README.md apt.txt apt.dev .gitignore .vscode
+MERGE += $(S) bin doc lib src tmp
+
+.PHONY: dev
+dev:
+	git push -v
+	git checkout $@
+	git pull -v
+	git checkout mybranch -- $(MERGE)
+
+.PHONY: mybranch
+mybranch:
+	git push -v
+	git checkout $@
+	git pull -v
+
+.PHONY: zip
+zip:
+	git archive \
+		--format zip \
+		--output $(TMP)/$(MODULE)_$(BRANCH)_$(NOW)_$(REL).src.zip \
+	HEAD
+# / git
+```

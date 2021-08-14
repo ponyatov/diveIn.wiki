@@ -93,9 +93,66 @@ described in a separate appendix
 
 ## [[Cargo]]
 
-## `main.rs`
+`Cargo.toml` file defines a Rust project.
 
-```Rust
-fn main(){}
+It must include at least the `[package]` section with two *required fields*:
+- **name** project name in lower case (camel_case)
+- **version** package version (required for update tracking)
+
+```toml
+[package]
+name    = "divein"
+version = "0.0.1"
 ```
 
+`[dependencies]` is optional, but mostly used in all projects: it defines dependencies on external libraries (crates) used in your program.
+
+```toml
+[dependencies]
+# program initialization at startup and exit
+static_init = "1.0"
+# logging mostly used in any program runs in batch or manual
+log = "0.4"
+# FFI interface with standard libc required for any system tool
+libc = "0.2"
+```
+
+While this section was noted as optional, I added some crates which provide features required for any practical program (besides maybe embedded firmware only):
+- global structures initialization on program start, and shutdown
+- program run tracking requires some logging, especially in batch runs as a service or via cron etc
+- as Rust mostly is a system-level language, there is a big chance that you must interact with the OS level and standard libraries
+
+*This book focuses on a practical Rust use by new adopters*, so some required features for everyday software development are described in later chapters:
+- text data parsing and formatting
+	- including widely used formats such as JSON & XML
+	- command-line options
+	- arbitrary syntax parsers
+	- implementing tiny config/script languages
+- mutiplatform native [[GUI]]
+	- full-screen applications (tiny games) with [[Rust/diveIn/SDL|libSDL]]
+- a bit of [[networking]]
+	- sockets with TCP/UDP, raw network packages processing
+	- lite [[Web]] interfaces (for embedded and control systems)
+	- [[database]] connection
+
+## `src/main.rs`
+
+```Rust
+// \ mod
+mod tests;
+// / mod
+
+fn main() {
+    println!("Hello World")
+}
+```
+
+## `src/tests.rs`
+
+```Rust
+#[cfg(test)]
+#[test]
+fn any() {
+    assert_eq!(1, 1)
+}
+```
